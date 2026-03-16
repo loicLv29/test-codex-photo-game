@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Photo Focus Dash</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --ink: #0f1635;
+      --panel: #121f4f;
+      --panel-2: #1c2d6f;
+      --mint: #7cf0b3;
+      --gold: #ffd166;
+      --rose: #ff7f7f;
+      --ice: #edf4ff;
+      --sky: #dff6ff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ice);
+      background:
+        radial-gradient(circle at top left, rgba(124, 240, 179, 0.22), transparent 26%),
+        radial-gradient(circle at top right, rgba(255, 209, 102, 0.18), transparent 22%),
+        linear-gradient(160deg, #081127 0%, #101c45 48%, #152865 100%);
+    }
+
+    .photo-game {
+      width: min(100%, 980px);
+      margin: 0 auto;
+      padding: 18px;
+      border-radius: 28px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+        linear-gradient(145deg, rgba(13, 22, 53, 0.92), rgba(20, 40, 101, 0.95));
+      box-shadow: 0 18px 55px rgba(4, 8, 24, 0.28);
+      overflow: hidden;
+    }
+
+    .photo-game__header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+      margin-bottom: 14px;
+    }
+
+    .photo-game__title-wrap {
+      max-width: 620px;
+    }
+
+    .photo-game__eyebrow {
+      display: inline-block;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(124, 240, 179, 0.14);
+      color: var(--mint);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .photo-game__title {
+      margin: 12px 0 8px;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 0.95;
+      letter-spacing: 0.03em;
+    }
+
+    .photo-game__desc {
+      margin: 0;
+      max-width: 56ch;
+      color: rgba(237, 244, 255, 0.8);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .photo-game__stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(86px, 110px));
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 18px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .stat__label {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(237, 244, 255, 0.68);
+    }
+
+    .stat__value {
+      display: block;
+      margin-top: 8px;
+      font-size: 25px;
+      color: white;
+    }
+
+    .photo-game__viewport {
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 16%, rgba(255, 209, 102, 0.15), transparent 18%),
+        radial-gradient(circle at 82% 12%, rgba(124, 240, 179, 0.14), transparent 16%),
+        linear-gradient(180deg, #91d6ff 0%, #b6e1ff 30%, #edf6ff 30%, #edf6ff 100%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+    }
+
+    .photo-game__hud {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .photo-game__controls,
+    .photo-game__mission {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: rgba(237, 244, 255, 0.86);
+      font-size: 14px;
+      line-height: 1.45;
+      flex: 1 1 260px;
+    }
+
+    .photo-game__controls strong,
+    .photo-game__mission strong {
+      color: white;
+    }
+
+    .photo-game__actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .photo-game__button {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      border-radius: 999px;
+      padding: 12px 16px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      background: linear-gradient(135deg, var(--gold), #ffb347);
+      box-shadow: 0 10px 24px rgba(255, 177, 71, 0.22);
+    }
+
+    .photo-game__button--ghost {
+      color: white;
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: none;
+    }
+
+    .photo-game__footer {
+      margin-top: 14px;
+      color: rgba(237, 244, 255, 0.62);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 760px) {
+      .photo-game {
+        padding: 14px;
+        border-radius: 22px;
+      }
+
+      .photo-game__header {
+        flex-direction: column;
+      }
+
+      .photo-game__stats {
+        width: 100%;
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="photo-game" id="photo-focus-dash">
+    <div class="photo-game__header">
+      <div class="photo-game__title-wrap">
+        <span class="photo-game__eyebrow">Mini jeu photo</span>
+        <h1 class="photo-game__title">Photo Focus Dash</h1>
+        <p class="photo-game__desc">
+          Cadre les bons sujets avant qu'ils ne sortent du viseur. Attrape les icones photo avec ton collimateur,
+          evite les eclairs de flou et tiens 45 secondes pour signer le meilleur score.
+        </p>
+      </div>
+      <div class="photo-game__stats">
+        <div class="stat">
+          <span class="stat__label">Score</span>
+          <span class="stat__value" id="score-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Combo</span>
+          <span class="stat__value" id="combo-value">x1</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Temps</span>
+          <span class="stat__value" id="time-value">45</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="photo-game__viewport">
+      <canvas id="photo-game-canvas" width="960" height="540" aria-label="Mini jeu photo"></canvas>
+    </div>
+
+    <div class="photo-game__hud">
+      <div class="photo-game__controls">
+        <strong>Commandes :</strong> fleches ou <strong>WASD</strong> pour bouger, <strong>Espace</strong> ou clic pour declencher.
+        Attrape <strong>objectif</strong>, <strong>pellicule</strong>, <strong>flash</strong>. Evite les zones de flou rose.
+      </div>
+      <div class="photo-game__mission">
+        <strong>Mission :</strong> fais monter la serie de photos nettes, depasse <strong>900 points</strong> et debloque le rang
+        <strong>Photographe IPLN</strong>.
+      </div>
+    </div>
+
+    <div class="photo-game__actions">
+      <button class="photo-game__button" id="start-btn" type="button">Jouer</button>
+      <button class="photo-game__button photo-game__button--ghost" id="restart-btn" type="button">Recommencer</button>
+      <button class="photo-game__button photo-game__button--ghost" id="fullscreen-btn" type="button">Plein ecran</button>
+    </div>
+
+    <div class="photo-game__footer">
+      Compatible bloc HTML Creative Elements : un seul bloc, aucun import externe, canvas responsive.
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const container = document.getElementById("photo-focus-dash");
+      const canvas = document.getElementById("photo-game-canvas");
+      const ctx = canvas.getContext("2d");
+      const startBtn = document.getElementById("start-btn");
+      const restartBtn = document.getElementById("restart-btn");
+      const fullscreenBtn = document.getElementById("fullscreen-btn");
+      const scoreValue = document.getElementById("score-value");
+      const comboValue = document.getElementById("combo-value");
+      const timeValue = document.getElementById("time-value");
+      const W = canvas.width;
+      const H = canvas.height;
+      const CAMERA_X_MIN = 92;
+      const CAMERA_X_MAX = W - 92;
+      const CAMERA_Y_MIN = 86;
+      const CAMERA_Y_MAX = H - 96;
+      const GAME_DURATION = 45;
+
+      const state = {
+        mode: "ready",
+        timeLeft: GAME_DURATION,
+        score: 0,
+        combo: 1,
+        streak: 0,
+        bestCombo: 1,
+        lastShotFlash: 0,
+        backgroundOffset: 0,
+        player: {
+          x: W / 2,
+          y: H / 2,
+          radius: 38,
+          speed: 300,
+          targetPulse: 0
+        },
+        keys: Object.create(null),
+        mouseX: W / 2,
+        mouseY: H / 2,
+        subjects: [],
+        hazards: [],
+        particles: [],
+        spawnTimer: 0,
+        hazardTimer: 0,
+        titlePulse: 0,
+        gameOverTimer: 0
+      };
+
+      function resetGame() {
+        state.mode = "ready";
+        state.timeLeft = GAME_DURATION;
+        state.score = 0;
+        state.combo = 1;
+        state.streak = 0;
+        state.bestCombo = 1;
+        state.lastShotFlash = 0;
+        state.backgroundOffset = 0;
+        state.spawnTimer = 0.4;
+        state.hazardTimer = 1.2;
+        state.subjects = [];
+        state.hazards = [];
+        state.particles = [];
+        state.gameOverTimer = 0;
+        state.player.x = W / 2;
+        state.player.y = H / 2;
+        state.player.targetPulse = 0;
+        updateStats();
+      }
+
+      function startGame() {
+        resetGame();
+        state.mode = "playing";
+        spawnSubject();
+        spawnSubject();
+        spawnHazard();
+      }
+
+      function updateStats() {
+        scoreValue.textContent = String(state.score);
+        comboValue.textContent = "x" + state.combo;
+        timeValue.textContent = String(Math.max(0, Math.ceil(state.timeLeft)));
+      }
+
+      function rand(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function choose(list) {
+        return list[(Math.random() * list.length) | 0];
+      }
+
+      function spawnSubject() {
+        const kinds = [
+          { type: "lens", color: "#10224b", ring: "#7cf0b3", score: 120 },
+          { type: "film", color: "#23335d", ring: "#ffd166", score: 90 },
+          { type: "flash", color: "#17304b", ring: "#7dd3ff", score: 140 }
+        ];
+        const kind = choose(kinds);
+        const edge = (Math.random() * 4) | 0;
+        let x = rand(100, W - 100);
+        let y = rand(110, H - 110);
+
+        if (edge === 0) {
+          y = -40;
+        } else if (edge === 1) {
+          x = W + 40;
+        } else if (edge === 2) {
+          y = H + 40;
+        } else {
+          x = -40;
+        }
+
+        const angle = Math.atan2(H / 2 - y + rand(-70, 70), W / 2 - x + rand(-70, 70));
+        const speed = rand(55, 105);
+        state.subjects.push({
+          x,
+          y,
+          r: rand(24, 32),
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          pulse: rand(0, Math.PI * 2),
+          type: kind.type,
+          color: kind.color,
+          ring: kind.ring,
+          score: kind.score
+        });
+      }
+
+      function spawnHazard() {
+        const x = rand(160, W - 160);
+        const y = rand(120, H - 120);
+        state.hazards.push({
+          x,
+          y,
+          r: rand(36, 54),
+          life: rand(3.2, 4.7),
+          pulse: rand(0, Math.PI * 2)
+        });
+      }
+
+      function emitParticles(x, y, color, amount) {
+        for (let i = 0; i < amount; i += 1) {
+          const angle = rand(0, Math.PI * 2);
+          const speed = rand(50, 180);
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: rand(0.45, 0.9),
+            maxLife: 0,
+            size: rand(3, 8),
+            color
+          });
+        }
+      }
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      function shoot() {
+        if (state.mode !== "playing") {
+          return;
+        }
+
+        state.lastShotFlash = 0.16;
+        const px = state.player.x;
+        const py = state.player.y;
+        let hit = false;
+
+        for (let i = state.subjects.length - 1; i >= 0; i -= 1) {
+          const subject = state.subjects[i];
+          const dx = subject.x - px;
+          const dy = subject.y - py;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          if (distance <= state.player.radius + subject.r + 12) {
+            hit = true;
+            state.subjects.splice(i, 1);
+            state.streak += 1;
+            state.combo = Math.min(6, 1 + Math.floor(state.streak / 2));
+            state.bestCombo = Math.max(state.bestCombo, state.combo);
+            state.score += subject.score * state.combo;
+            emitParticles(subject.x, subject.y, subject.ring, 18);
+            break;
+          }
+        }
+
+        if (!hit) {
+          state.streak = 0;
+          state.combo = 1;
+          state.score = Math.max(0, state.score - 35);
+          emitParticles(px, py, "#ffffff", 8);
+        }
+
+        updateStats();
+      }
+
+      function handleMovement(dt) {
+        let dx = 0;
+        let dy = 0;
+        if (state.keys.ArrowLeft || state.keys.a || state.keys.q) dx -= 1;
+        if (state.keys.ArrowRight || state.keys.d) dx += 1;
+        if (state.keys.ArrowUp || state.keys.w || state.keys.z) dy -= 1;
+        if (state.keys.ArrowDown || state.keys.s) dy += 1;
+
+        if (dx !== 0 || dy !== 0) {
+          const len = Math.sqrt(dx * dx + dy * dy) || 1;
+          dx /= len;
+          dy /= len;
+          state.player.x += dx * state.player.speed * dt;
+          state.player.y += dy * state.player.speed * dt;
+        } else if (state.mode === "ready") {
+          const pullX = (state.mouseX - state.player.x) * 0.02;
+          const pullY = (state.mouseY - state.player.y) * 0.02;
+          state.player.x += pullX;
+          state.player.y += pullY;
+        }
+
+        state.player.x = clamp(state.player.x, CAMERA_X_MIN, CAMERA_X_MAX);
+        state.player.y = clamp(state.player.y, CAMERA_Y_MIN, CAMERA_Y_MAX);
+      }
+
+      function update(dt) {
+        state.titlePulse += dt;
+        state.backgroundOffset += dt * 30;
+        state.player.targetPulse += dt * 5;
+
+        handleMovement(dt);
+
+        if (state.lastShotFlash > 0) {
+          state.lastShotFlash = Math.max(0, state.lastShotFlash - dt);
+        }
+
+        for (let i = state.particles.length - 1; i >= 0; i -= 1) {
+          const p = state.particles[i];
+          p.life -= dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          if (p.life <= 0) {
+            state.particles.splice(i, 1);
+          }
+        }
+
+        if (state.mode !== "playing") {
+          if (state.mode === "gameover") {
+            state.gameOverTimer += dt;
+          }
+          return;
+        }
+
+        state.timeLeft -= dt;
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          state.mode = "gameover";
+          updateStats();
+          return;
+        }
+
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) {
+          state.spawnTimer = rand(0.45, 0.95);
+          spawnSubject();
+        }
+
+        state.hazardTimer -= dt;
+        if (state.hazardTimer <= 0) {
+          state.hazardTimer = rand(1.4, 2.6);
+          spawnHazard();
+        }
+
+        for (let i = state.subjects.length - 1; i >= 0; i -= 1) {
+          const subject = state.subjects[i];
+          subject.x += subject.vx * dt;
+          subject.y += subject.vy * dt;
+          subject.pulse += dt * 4;
+
+          if (
+            subject.x < -90 ||
+            subject.x > W + 90 ||
+            subject.y < -90 ||
+            subject.y > H + 90
+          ) {
+            state.subjects.splice(i, 1);
+            state.streak = 0;
+            state.combo = 1;
+            state.score = Math.max(0, state.score - 25);
+            updateStats();
+          }
+        }
+
+        for (let i = state.hazards.length - 1; i >= 0; i -= 1) {
+          const hazard = state.hazards[i];
+          hazard.life -= dt;
+          hazard.pulse += dt * 2.8;
+          if (hazard.life <= 0) {
+            state.hazards.splice(i, 1);
+            continue;
+          }
+
+          const dx = hazard.x - state.player.x;
+          const dy = hazard.y - state.player.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          if (distance < hazard.r + state.player.radius * 0.7) {
+            state.score = Math.max(0, state.score - 140 * dt);
+            state.streak = 0;
+            state.combo = 1;
+            emitParticles(state.player.x, state.player.y, "#ff7f7f", 2);
+            updateStats();
+          }
+        }
+
+        updateStats();
+      }
+
+      function drawBackground() {
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, "#9edbff");
+        grad.addColorStop(0.28, "#d5ecff");
+        grad.addColorStop(0.28, "#eef7ff");
+        grad.addColorStop(1, "#f6fbff");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.save();
+        ctx.translate(-(state.backgroundOffset % 120), 0);
+        for (let i = -1; i < 10; i += 1) {
+          const x = i * 120;
+          ctx.fillStyle = "rgba(255,255,255,0.35)";
+          ctx.fillRect(x, 66, 70, 16);
+          ctx.fillRect(x + 15, 86, 95, 18);
+        }
+        ctx.restore();
+
+        ctx.fillStyle = "#d6e7c8";
+        ctx.fillRect(0, H - 126, W, 126);
+        ctx.fillStyle = "#c6ddb8";
+        for (let i = 0; i < W; i += 48) {
+          ctx.fillRect(i, H - 126, 24, 126);
+        }
+
+        for (let i = 0; i < 7; i += 1) {
+          const baseX = 120 + i * 126;
+          const baseY = 304 + ((i % 2) * 20);
+          ctx.fillStyle = i % 2 === 0 ? "#fefefe" : "#f3f6ff";
+          ctx.fillRect(baseX, baseY, 92, 150);
+          ctx.fillStyle = "#1a2d62";
+          ctx.fillRect(baseX + 16, baseY + 18, 60, 56);
+          ctx.fillStyle = "#7cf0b3";
+          ctx.fillRect(baseX + 18, baseY + 84, 56, 14);
+          ctx.fillStyle = "#24386d";
+          ctx.fillRect(baseX + 24, baseY + 112, 44, 14);
+        }
+
+        ctx.fillStyle = "#283f7a";
+        ctx.fillRect(0, H - 92, W, 92);
+        ctx.strokeStyle = "rgba(255,255,255,0.25)";
+        ctx.lineWidth = 6;
+        ctx.setLineDash([26, 22]);
+        ctx.beginPath();
+        ctx.moveTo(0, H - 42);
+        ctx.lineTo(W, H - 42);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      function drawSubject(subject) {
+        ctx.save();
+        ctx.translate(subject.x, subject.y);
+        const pulseScale = 1 + Math.sin(subject.pulse) * 0.06;
+        ctx.scale(pulseScale, pulseScale);
+
+        ctx.fillStyle = subject.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, subject.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = subject.ring;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, subject.r - 5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255,255,255,0.9)";
+        if (subject.type === "lens") {
+          ctx.beginPath();
+          ctx.arc(0, 0, subject.r * 0.38, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#0f1635";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, subject.r * 0.18, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (subject.type === "film") {
+          ctx.fillRect(-subject.r * 0.58, -subject.r * 0.44, subject.r * 1.16, subject.r * 0.88);
+          ctx.clearRect(-subject.r * 0.32, -subject.r * 0.2, subject.r * 0.64, subject.r * 0.4);
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(0, -subject.r * 0.66);
+          ctx.lineTo(subject.r * 0.28, -subject.r * 0.1);
+          ctx.lineTo(subject.r * 0.66, 0);
+          ctx.lineTo(subject.r * 0.28, subject.r * 0.1);
+          ctx.lineTo(0, subject.r * 0.66);
+          ctx.lineTo(-subject.r * 0.28, subject.r * 0.1);
+          ctx.lineTo(-subject.r * 0.66, 0);
+          ctx.lineTo(-subject.r * 0.28, -subject.r * 0.1);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawHazard(hazard) {
+        ctx.save();
+        ctx.translate(hazard.x, hazard.y);
+        const pulse = 1 + Math.sin(hazard.pulse) * 0.08;
+        ctx.scale(pulse, pulse);
+        const g = ctx.createRadialGradient(0, 0, 10, 0, 0, hazard.r);
+        g.addColorStop(0, "rgba(255, 127, 127, 0.32)");
+        g.addColorStop(1, "rgba(255, 127, 127, 0.02)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, hazard.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(193, 18, 31, 0.58)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, hazard.r * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawParticles() {
+        for (const particle of state.particles) {
+          const alpha = clamp(particle.life / 0.9, 0, 1);
+          ctx.fillStyle = particle.color + Math.floor(alpha * 255).toString(16).padStart(2, "0");
+          ctx.beginPath();
+          ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawPlayer() {
+        const pulse = 1 + Math.sin(state.player.targetPulse) * 0.06;
+        ctx.save();
+        ctx.translate(state.player.x, state.player.y);
+        ctx.scale(pulse, pulse);
+
+        ctx.strokeStyle = "#122457";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, state.player.radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#7cf0b3";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, state.player.radius - 8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-state.player.radius - 20, 0);
+        ctx.lineTo(-state.player.radius + 4, 0);
+        ctx.moveTo(state.player.radius - 4, 0);
+        ctx.lineTo(state.player.radius + 20, 0);
+        ctx.moveTo(0, -state.player.radius - 20);
+        ctx.lineTo(0, -state.player.radius + 4);
+        ctx.moveTo(0, state.player.radius - 4);
+        ctx.lineTo(0, state.player.radius + 20);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(18, 36, 87, 0.18)";
+        ctx.beginPath();
+        ctx.arc(0, 0, state.player.radius * 0.46, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawOverlay() {
+        if (state.lastShotFlash > 0) {
+          ctx.fillStyle = "rgba(255,255,255," + (state.lastShotFlash * 1.6).toFixed(3) + ")";
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        if (state.mode === "ready") {
+          ctx.fillStyle = "rgba(8, 17, 39, 0.32)";
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "white";
+          ctx.textAlign = "center";
+          ctx.font = "700 46px Georgia";
+          ctx.fillText("Cadre. Declenche. Score.", W / 2, 120);
+          ctx.font = "24px Georgia";
+          ctx.fillText("Vise les sujets photo avant qu'ils ne s'echappent.", W / 2, 162);
+          ctx.font = "20px Georgia";
+          ctx.fillStyle = "rgba(255,255,255,0.85)";
+          ctx.fillText("Appuie sur Jouer ou Espace pour lancer la session.", W / 2, 202);
+        }
+
+        if (state.mode === "gameover") {
+          ctx.fillStyle = "rgba(8, 17, 39, 0.5)";
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "white";
+          ctx.textAlign = "center";
+          ctx.font = "700 44px Georgia";
+          ctx.fillText(state.score >= 900 ? "Serie parfaite." : "Session terminee.", W / 2, 168);
+          ctx.font = "24px Georgia";
+          ctx.fillText("Score final : " + state.score + " points", W / 2, 214);
+          ctx.fillText("Meilleur combo : x" + state.bestCombo, W / 2, 250);
+          ctx.font = "19px Georgia";
+          ctx.fillStyle = "rgba(255,255,255,0.82)";
+          ctx.fillText("Appuie sur Recommencer pour repartir.", W / 2, 302);
+        }
+
+        ctx.fillStyle = "rgba(15, 22, 53, 0.72)";
+        ctx.fillRect(16, 16, 238, 56);
+        ctx.fillStyle = "white";
+        ctx.textAlign = "left";
+        ctx.font = "700 18px Georgia";
+        ctx.fillText("Photo Focus Dash", 30, 40);
+        ctx.font = "14px Georgia";
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        if (state.mode === "playing") {
+          ctx.fillText("Sujet nets : " + state.subjects.length + " • Flous : " + state.hazards.length, 30, 60);
+        } else if (state.mode === "ready") {
+          ctx.fillText("Session arcade photo premium", 30, 60);
+        } else {
+          ctx.fillText("Classement : " + (state.score >= 900 ? "Photographe IPLN" : "Apprenti cadreur"), 30, 60);
+        }
+      }
+
+      function render() {
+        drawBackground();
+        for (const hazard of state.hazards) drawHazard(hazard);
+        for (const subject of state.subjects) drawSubject(subject);
+        drawParticles();
+        drawPlayer();
+        drawOverlay();
+      }
+
+      function loop(now) {
+        if (!loop.lastTime) {
+          loop.lastTime = now;
+        }
+        const dt = Math.min(0.033, (now - loop.lastTime) / 1000);
+        loop.lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      function renderGameToText() {
+        return JSON.stringify({
+          coordinateSystem: {
+            origin: "top-left",
+            xDirection: "right",
+            yDirection: "down",
+            width: W,
+            height: H
+          },
+          mode: state.mode,
+          player: {
+            x: Math.round(state.player.x),
+            y: Math.round(state.player.y),
+            radius: state.player.radius
+          },
+          subjects: state.subjects.map((s) => ({
+            type: s.type,
+            x: Math.round(s.x),
+            y: Math.round(s.y),
+            radius: Math.round(s.r)
+          })),
+          hazards: state.hazards.map((h) => ({
+            x: Math.round(h.x),
+            y: Math.round(h.y),
+            radius: Math.round(h.r)
+          })),
+          hud: {
+            score: state.score,
+            combo: state.combo,
+            timeLeft: Number(state.timeLeft.toFixed(2))
+          },
+          objective: "Move the reticle and press space/click to capture nearby photo icons while avoiding blur zones."
+        });
+      }
+
+      function step(ms) {
+        const dt = 1 / 60;
+        const steps = Math.max(1, Math.round(ms / (1000 / 60)));
+        for (let i = 0; i < steps; i += 1) {
+          update(dt);
+        }
+        render();
+        return renderGameToText();
+      }
+
+      function toggleFullscreen() {
+        if (document.fullscreenElement) {
+          document.exitFullscreen();
+          return;
+        }
+        if (container.requestFullscreen) {
+          container.requestFullscreen();
+        }
+      }
+
+      startBtn.addEventListener("click", startGame);
+      restartBtn.addEventListener("click", startGame);
+      fullscreenBtn.addEventListener("click", toggleFullscreen);
+
+      window.addEventListener("keydown", (event) => {
+        state.keys[event.key] = true;
+        if (event.key === " " || event.key === "Spacebar") {
+          event.preventDefault();
+          if (state.mode === "ready") {
+            startGame();
+          } else {
+            shoot();
+          }
+        }
+        if (event.key === "f" || event.key === "F") {
+          toggleFullscreen();
+        }
+      });
+
+      window.addEventListener("keyup", (event) => {
+        state.keys[event.key] = false;
+      });
+
+      canvas.addEventListener("mousemove", (event) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = W / rect.width;
+        const scaleY = H / rect.height;
+        state.mouseX = (event.clientX - rect.left) * scaleX;
+        state.mouseY = (event.clientY - rect.top) * scaleY;
+      });
+
+      canvas.addEventListener("click", () => {
+        if (state.mode === "ready") {
+          startGame();
+        } else {
+          shoot();
+        }
+      });
+
+      document.addEventListener("fullscreenchange", render);
+
+      window.render_game_to_text = renderGameToText;
+      window.advanceTime = step;
+      window.photoFocusDash = {
+        start: startGame,
+        restart: startGame,
+        shoot
+      };
+
+      resetGame();
+      render();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
